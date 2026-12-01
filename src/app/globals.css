@@ -53,28 +53,28 @@
 }
 
 :root {
-  --background: #0E0E10;
-  --foreground: #ECECEE;
-  --card: #16161A;
-  --card-foreground: #ECECEE;
-  --popover: #1D1D22;
-  --popover-foreground: #ECECEE;
-  --primary: #F5B301;
-  --primary-foreground: #1A1400;
-  --secondary: #1D1D22;
-  --secondary-foreground: #ECECEE;
-  --muted: #1D1D22;
-  --muted-foreground: #9B9BA5;
-  --accent: #1D1D22;
-  --accent-foreground: #ECECEE;
+  --background: #0e0e10;
+  --foreground: #ececee;
+  --card: #16161a;
+  --card-foreground: #ececee;
+  --popover: #1d1d22;
+  --popover-foreground: #ececee;
+  --primary: #f5b301;
+  --primary-foreground: #1a1400;
+  --secondary: #1d1d22;
+  --secondary-foreground: #ececee;
+  --muted: #1d1d22;
+  --muted-foreground: #9b9ba5;
+  --accent: #1d1d22;
+  --accent-foreground: #ececee;
   --destructive: oklch(0.704 0.191 22.216);
   --border: rgba(255, 255, 255, 0.08);
   --input: rgba(255, 255, 255, 0.12);
-  --ring: #F5B301;
-  --surface: #16161A;
-  --surface-2: #1D1D22;
-  --brand: #F5B301;
-  --brand-foreground: #1A1400;
+  --ring: #f5b301;
+  --surface: #16161a;
+  --surface-2: #1d1d22;
+  --brand: #f5b301;
+  --brand-foreground: #1a1400;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -92,28 +92,28 @@
 }
 
 .dark {
-  --background: #0E0E10;
-  --foreground: #ECECEE;
-  --card: #16161A;
-  --card-foreground: #ECECEE;
-  --popover: #1D1D22;
-  --popover-foreground: #ECECEE;
-  --primary: #F5B301;
-  --primary-foreground: #1A1400;
-  --secondary: #1D1D22;
-  --secondary-foreground: #ECECEE;
-  --muted: #1D1D22;
-  --muted-foreground: #9B9BA5;
-  --accent: #1D1D22;
-  --accent-foreground: #ECECEE;
+  --background: #0e0e10;
+  --foreground: #ececee;
+  --card: #16161a;
+  --card-foreground: #ececee;
+  --popover: #1d1d22;
+  --popover-foreground: #ececee;
+  --primary: #f5b301;
+  --primary-foreground: #1a1400;
+  --secondary: #1d1d22;
+  --secondary-foreground: #ececee;
+  --muted: #1d1d22;
+  --muted-foreground: #9b9ba5;
+  --accent: #1d1d22;
+  --accent-foreground: #ececee;
   --destructive: oklch(0.704 0.191 22.216);
   --border: rgba(255, 255, 255, 0.08);
   --input: rgba(255, 255, 255, 0.12);
-  --ring: #F5B301;
-  --surface: #16161A;
-  --surface-2: #1D1D22;
-  --brand: #F5B301;
-  --brand-foreground: #1A1400;
+  --ring: #f5b301;
+  --surface: #16161a;
+  --surface-2: #1d1d22;
+  --brand: #f5b301;
+  --brand-foreground: #1a1400;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -139,4 +139,38 @@
   html {
     @apply font-sans;
   }
+}
+
+.sidebar-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin; /* Firefox e Chrome recentes */
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.2s;
+}
+
+/* A barra só aparece quando o mouse está sobre o menu */
+.sidebar-scroll:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+/* Fallback para Chrome/Edge/Safari mais antigos */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+/* Remove as setas */
+.sidebar-scroll::-webkit-scrollbar-button {
+  display: none;
 }
