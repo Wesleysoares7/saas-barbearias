@@ -4,15 +4,28 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/painel/ui/page-header";
 import { Panel } from "@/components/painel/ui/panel";
 import { InstallAppCard } from "@/components/pwa/install-app-card";
+import { PushToggle } from "@/components/pwa/push-toggle";
 import { getAccessContext } from "@/lib/auth/access";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export default async function AplicativoPage() {
-  const { companyId, role, redirectTo } = await getAccessContext({
-    allowLimited: true,
-  });
+  const { companyId, role, userId, supportMode, redirectTo } =
+    await getAccessContext({ allowLimited: true });
 
   if (!companyId || !role) {
     redirect(redirectTo ?? "/login");
+  }
+
+  let deviceCount = 0;
+
+  if (userId && !supportMode) {
+    const admin = createSupabaseAdminClient();
+    const { count } = await admin
+      .from("push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId);
+
+    deviceCount = count ?? 0;
   }
 
   return (
@@ -32,12 +45,12 @@ export default async function AplicativoPage() {
 
       <Panel
         title="Avisos de atendimento"
-        description="Em breve: um aviso no celular 10 minutos antes de cada atendimento confirmado."
+        description="Receba avisos no celular, como o lembrete 10 minutos antes de cada atendimento confirmado."
       >
-        <p className="text-sm text-muted-foreground">
-          Para receber os avisos, primeiro instale o aplicativo. A ativação dos
-          avisos chega na próxima atualização.
-        </p>
+        <PushToggle
+          publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}
+          deviceCount={deviceCount}
+        />
       </Panel>
     </div>
   );
