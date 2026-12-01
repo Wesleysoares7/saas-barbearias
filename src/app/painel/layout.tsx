@@ -7,6 +7,7 @@ import { Topbar } from "@/components/painel/topbar";
 import { PendingButton } from "@/components/ui/pending-button";
 import { canAccessModule, getAccessContext } from "@/lib/auth/access";
 import { getThemeCss } from "@/lib/themes";
+import { RegisterServiceWorker } from "@/components/pwa/register-service-worker";
 
 type PainelLayoutProps = {
   children: React.ReactNode;
@@ -195,6 +196,12 @@ export default async function PainelLayout({ children }: PainelLayoutProps) {
               },
             ]
           : []),
+        {
+          href: "/painel/aplicativo",
+          label: "Aplicativo",
+          section: "Conta",
+          icon: "aplicativo" as const,
+        },
       ];
 
   const isAdmin = role === "admin";
@@ -253,6 +260,7 @@ export default async function PainelLayout({ children }: PainelLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <style>{themeCss}</style>
+      <RegisterServiceWorker />
       {supportMode ? (
         <div className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-2 bg-brand px-4 py-2 text-sm font-medium text-brand-foreground">
           <span className="min-w-0 truncate">

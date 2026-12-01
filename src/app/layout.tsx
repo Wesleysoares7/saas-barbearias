@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { NavigationProgress } from "@/components/ui/navigation-progress";
 import { CookieNotice } from "@/components/legal/cookie-notice";
-import { BRAND_PAGE_TITLE } from "@/lib/brand";
+import { BRAND_NAME, BRAND_PAGE_TITLE } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,6 +19,17 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: BRAND_PAGE_TITLE,
   description: "Agenda, caixa e comissões para barbearias e salões de beleza.",
+  applicationName: BRAND_NAME,
+  appleWebApp: {
+    capable: true,
+    title: BRAND_NAME,
+    statusBarStyle: "black",
+  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B0B0C",
 };
 
 export default function RootLayout({

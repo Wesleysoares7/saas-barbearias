@@ -18,6 +18,7 @@ import {
   Scissors,
   Settings,
   Shield,
+  Smartphone,
   UserCog,
   UserRound,
   Users,
@@ -47,7 +48,8 @@ export type SidebarNavItem = {
     | "notificacoes"
     | "minha_comissao"
     | "configuracoes"
-    | "plano";
+    | "plano"
+    | "aplicativo";
 };
 
 type SidebarNavProps = {
@@ -143,6 +145,7 @@ export function getIcon(icon: SidebarNavItem["icon"]): LucideIcon {
     configuracoes: Settings,
     plano: CreditCard,
     horarios: Clock,
+    aplicativo: Smartphone,
   };
 
   return icons[icon];
