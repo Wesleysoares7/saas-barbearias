@@ -217,7 +217,7 @@ export function SidebarNav({ items, companyName, logoUrl }: SidebarNavProps) {
         </div>
 
         <nav
-          className="flex-1 space-y-3 overflow-y-auto px-3 py-2"
+          className="sidebar-scroll flex-1 space-y-3 px-3 py-2 pb-6"
           aria-label="Navegacao principal do painel"
         >
           {sections.map((section) => (
