@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const result = await runReminders();
+    const result = await runReminders(new Date(), new URL(request.url).origin);
 
   return NextResponse.json(result);
 }
