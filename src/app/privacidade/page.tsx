@@ -318,6 +318,11 @@ export default function PrivacidadePage() {
             acesso dos provedores de infraestrutura.
           </p>
 
+          <li>
+            Telegram: envio de lembretes de atendimento aos funcionários que
+            conectarem a própria conta (nome do cliente, serviço e horário);
+          </li>
+
           <p>
             <strong className="text-zinc-100">Por quanto tempo.</strong> Os
             dados do pedido ficam nos registros da empresa pelo mesmo prazo do
