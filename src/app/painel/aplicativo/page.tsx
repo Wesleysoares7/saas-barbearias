@@ -1,6 +1,6 @@
 import { Smartphone } from "lucide-react";
 import { redirect } from "next/navigation";
-
+import { AlertSoundToggle } from "@/components/pwa/alert-sound-toggle";
 import { PageHeader } from "@/components/painel/ui/page-header";
 import { Panel } from "@/components/painel/ui/panel";
 import { InstallAppCard } from "@/components/pwa/install-app-card";
@@ -119,6 +119,13 @@ export default async function AplicativoPage() {
           publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}
           deviceCount={deviceCount}
         />
+      </Panel>
+
+      <Panel
+        title="Alerta no painel"
+        description="Um aviso na tela, com som opcional, quando o painel estiver aberto."
+      >
+        <AlertSoundToggle />
       </Panel>
 
       <Panel
