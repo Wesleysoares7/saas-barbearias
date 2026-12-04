@@ -20,12 +20,13 @@ type Upcoming = {
   funcionario: string;
 };
 
-type Toast = Upcoming & { key: string; minutes: number };
+type Toast = Upcoming & { key: string; minutes: number; expiresAt: number };
 
 type Payload = { items: Upcoming[]; serverNow: string };
 
 const POLL_MS = 60000;
 const CHECK_MS = 15000;
+const PRUNE_MS = 5000;
 const WINDOW_MS = 10 * 60000;
 const TOAST_MS = 120000;
 
@@ -121,17 +122,20 @@ export function UpcomingAlerts() {
         return;
       }
 
-      due.forEach((item) => markAlerted(keyOf(item)));
+      for (const item of due) {
+        markAlerted(keyOf(item));
+      }
 
+      const expiresAt = Date.now() + TOAST_MS;
       const created: Toast[] = due.map((item) => ({
         ...item,
         key: keyOf(item),
+        expiresAt,
         minutes: Math.max(
           1,
           Math.ceil((Date.parse(item.startIso) - nowMs) / 60000),
         ),
       }));
-      const keys = created.map((toast) => toast.key);
 
       setToasts((current) => [...current, ...created].slice(-3));
 
@@ -142,24 +146,37 @@ export function UpcomingAlerts() {
       if ("vibrate" in navigator) {
         navigator.vibrate([200, 100, 200]);
       }
-
-      setTimeout(
-        () =>
-          setToasts((current) =>
-            current.filter((toast) => !keys.includes(toast.key)),
-          ),
-        TOAST_MS,
-      );
     }, CHECK_MS);
 
     return () => clearInterval(intervalId);
   }, [items]);
 
+  // Remove sozinho os alertas vencidos (sem temporizadores soltos).
+  const hasToasts = toasts.length > 0;
+
+  useEffect(() => {
+    if (!hasToasts) {
+      return;
+    }
+
+    const intervalId = setInterval(() => {
+      const nowMs = Date.now();
+
+      setToasts((current) => {
+        const next = current.filter((toast) => toast.expiresAt > nowMs);
+
+        return next.length === current.length ? current : next;
+      });
+    }, PRUNE_MS);
+
+    return () => clearInterval(intervalId);
+  }, [hasToasts]);
+
   function dismiss(key: string) {
     setToasts((current) => current.filter((toast) => toast.key !== key));
   }
 
-  if (toasts.length === 0) {
+  if (!hasToasts) {
     return null;
   }
 
