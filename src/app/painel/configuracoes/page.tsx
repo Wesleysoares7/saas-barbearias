@@ -12,7 +12,9 @@ import { canAccessModule, getAccessContext } from "@/lib/auth/access";
 import { getTheme } from "@/lib/themes";
 
 export default async function ConfiguracoesPage() {
-  const { supabase, companyId, role, redirectTo } = await getAccessContext({ allowLimited: true });
+  const { supabase, companyId, role, redirectTo } = await getAccessContext({
+    allowLimited: true,
+  });
 
   if (!companyId || !role) {
     redirect(redirectTo ?? "/login");
@@ -25,7 +27,7 @@ export default async function ConfiguracoesPage() {
   const { data: company, error } = await supabase
     .from("companies")
     .select(
-      "nome, telefone, endereco, cidade, uf, email_contato, logo, tema, documento, taxa_cartao_credito, taxa_cartao_debito, slug, agendamento_online, agendamento_intervalo_min, agendamento_antecedencia_min, agendamento_dias_max",
+      "nome, telefone, endereco, cidade, uf, email_contato, logo, tema, documento, taxa_cartao_credito, taxa_cartao_debito, slug, agendamento_online, agendamento_intervalo_min, agendamento_antecedencia_min, agendamento_dias_max, agendamento_cancelamento_min",
     )
     .eq("id", companyId)
     .maybeSingle();
@@ -105,6 +107,7 @@ export default async function ConfiguracoesPage() {
             intervalMin: company?.agendamento_intervalo_min ?? 30,
             leadMin: company?.agendamento_antecedencia_min ?? 60,
             maxDays: company?.agendamento_dias_max ?? 30,
+            cancelMin: company?.agendamento_cancelamento_min ?? 120,
           }}
         />
       </Panel>

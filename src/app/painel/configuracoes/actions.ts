@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-
+import { CANCEL_VALUES } from "@/lib/agendamento-publico/cancel-policy";
 import { getAccessContext, isAdmin } from "@/lib/auth/access";
 import { isThemeId } from "@/lib/themes";
 import { validateDocumento } from "@/lib/documento";
@@ -354,6 +354,7 @@ export async function setBookingConfigAction(_prevState: ActionState, formData: 
   const intervalMin = Number(readText(formData, "agendamento_intervalo_min"));
   const leadMin = Number(readText(formData, "agendamento_antecedencia_min"));
   const maxDays = Number(readText(formData, "agendamento_dias_max"));
+  const cancelMin = Number(readText(formData, "agendamento_cancelamento_min"));
 
   if (slug && (slug.length < 3 || slug.length > 40 || !SLUG_PATTERN.test(slug))) {
     return {
@@ -369,7 +370,8 @@ export async function setBookingConfigAction(_prevState: ActionState, formData: 
   if (
     !BOOKING_INTERVALS.includes(intervalMin) ||
     !BOOKING_LEADS.includes(leadMin) ||
-    !BOOKING_MAX_DAYS.includes(maxDays)
+    !BOOKING_MAX_DAYS.includes(maxDays) ||
+    !CANCEL_VALUES.includes(cancelMin)
   ) {
     return { success: false, message: "Escolha valores validos nas opcoes de agendamento." };
   }
@@ -382,6 +384,7 @@ export async function setBookingConfigAction(_prevState: ActionState, formData: 
       agendamento_intervalo_min: intervalMin,
       agendamento_antecedencia_min: leadMin,
       agendamento_dias_max: maxDays,
+      agendamento_cancelamento_min: cancelMin,
     })
     .eq("id", scope.companyId)
     .select("id")

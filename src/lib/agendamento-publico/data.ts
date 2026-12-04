@@ -29,6 +29,7 @@ export type PublicCompany = {
   intervalMin: number;
   leadMin: number;
   maxDays: number;
+  cancelMin: number;
 };
 
 export type PublicService = {
@@ -58,6 +59,7 @@ type CompanyRow = BillingRow & {
   agendamento_intervalo_min: number | null;
   agendamento_antecedencia_min: number | null;
   agendamento_dias_max: number | null;
+  agendamento_cancelamento_min: number | null;
 };
 
 export async function getPublicCompany(slug: string): Promise<CompanyLookup> {
@@ -69,8 +71,7 @@ export async function getPublicCompany(slug: string): Promise<CompanyLookup> {
   const { data, error } = await admin
     .from("companies")
     .select(
-      `id, slug, nome, logo, tema, agendamento_online, agendamento_intervalo_min, agendamento_antecedencia_min, agendamento_dias_max, ${BILLING_SELECT}`,
-    )
+      `id, slug, nome, logo, tema, agendamento_online, agendamento_intervalo_min, agendamento_antecedencia_min, agendamento_dias_max, agendamento_cancelamento_min, ${BILLING_SELECT}`,    )
     .eq("slug", slug)
     .maybeSingle();
 
@@ -105,6 +106,7 @@ export async function getPublicCompany(slug: string): Promise<CompanyLookup> {
       intervalMin: row.agendamento_intervalo_min ?? 30,
       leadMin: row.agendamento_antecedencia_min ?? 60,
       maxDays: row.agendamento_dias_max ?? 30,
+      cancelMin: row.agendamento_cancelamento_min ?? 120,
     },
   };
 }
@@ -328,6 +330,7 @@ export type PublicBooking = {
     tema: string | null;
     logoUrl: string | null;
     telefone: string | null;
+    cancelMin: number;
   };
   appointment: {
     id: string;
@@ -358,7 +361,7 @@ export async function getPublicBooking(
 
   const { data: companyData, error: companyError } = await admin
     .from("companies")
-    .select("id, slug, nome, tema, logo, telefone")
+    .select("id, slug, nome, tema, logo, telefone, agendamento_cancelamento_min")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -373,6 +376,7 @@ export async function getPublicBooking(
     tema: string | null;
     logo: string | null;
     telefone: string | null;
+    agendamento_cancelamento_min: number | null;
   };
 
   // O pedido precisa pertencer a empresa do endereco.
@@ -427,6 +431,7 @@ export async function getPublicBooking(
       tema: company.tema,
       logoUrl,
       telefone: company.telefone,
+      cancelMin: company.agendamento_cancelamento_min ?? 120,
     },
     appointment: {
       id: appointment.id,

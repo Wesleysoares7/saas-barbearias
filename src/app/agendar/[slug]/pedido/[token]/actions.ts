@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
+import {
+  decideCancel,
+  describeCancelNotice,
+} from "@/lib/agendamento-publico/cancel-policy";
 import { UUID_PATTERN } from "@/lib/agendamento-publico/data";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -29,26 +33,74 @@ export async function cancelPublicBookingAction(
 
   const admin = createSupabaseAdminClient();
 
-  const { data: company } = await admin
+  const { data: companyData } = await admin
     .from("companies")
-    .select("id")
+    .select("id, agendamento_cancelamento_min")
     .eq("slug", slug)
     .maybeSingle();
 
-  if (!company) {
+  if (!companyData) {
     return { success: false, message: "Pedido inválido." };
+  }
+
+  const company = companyData as {
+    id: string;
+    agendamento_cancelamento_min: number | null;
+  };
+  const cancelMin = company.agendamento_cancelamento_min ?? 120;
+
+  const { data: appointmentData, error: readError } = await admin
+    .from("appointments")
+    .select("id, status, data_hora")
+    .eq("public_token", token)
+    .eq("company_id", company.id)
+    .maybeSingle();
+
+  if (readError || !appointmentData) {
+    return { success: false, message: "Pedido inválido." };
+  }
+
+  const appointment = appointmentData as {
+    id: string;
+    status: string;
+    data_hora: string;
+  };
+  const now = new Date();
+  const decision = decideCancel(
+    appointment.status,
+    new Date(appointment.data_hora).getTime(),
+    now.getTime(),
+    cancelMin,
+  );
+
+  if (decision.reason === "too_late") {
+    return {
+      success: false,
+      message: `O cancelamento online é permitido ${describeCancelNotice(
+        cancelMin,
+      )}. Para cancelar agora, fale diretamente com a barbearia.`,
+    };
+  }
+
+  if (!decision.allowed) {
+    return {
+      success: false,
+      message:
+        "Este pedido não pode mais ser cancelado. Fale diretamente com a barbearia.",
+    };
   }
 
   const { data: updated, error } = await admin
     .from("appointments")
     .update({
       status: "cancelado",
-      cancelado_pelo_cliente_em: new Date().toISOString(),
+      cancelado_pelo_cliente_em: now.toISOString(),
     })
-    .eq("public_token", token)
-    .eq("company_id", (company as { id: string }).id)
-    .in("status", ["aguardando", "agendado"])
-    .gt("data_hora", new Date().toISOString())
+    .eq("id", appointment.id)
+    .eq("company_id", company.id)
+    // Garante que nada mudou desde a leitura (ex.: foi confirmado agora).
+    .eq("status", appointment.status)
+    .gt("data_hora", now.toISOString())
     .select("id")
     .maybeSingle();
 
@@ -65,7 +117,7 @@ export async function cancelPublicBookingAction(
     return {
       success: false,
       message:
-        "Este pedido não pode mais ser cancelado. Fale diretamente com a barbearia.",
+        "A situação do pedido mudou. Atualize a página e tente de novo.",
     };
   }
 

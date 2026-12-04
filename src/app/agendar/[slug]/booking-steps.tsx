@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookingForm } from "./booking-form";
 import type { ReactNode } from "react";
-
+import { describeCancelNotice } from "@/lib/agendamento-publico/cancel-policy";
 import {
   TIME_PATTERN,
   UUID_PATTERN,
@@ -319,6 +319,7 @@ export async function BookingSteps({
 
       {timeOk && service && employee ? (
         <BookingForm
+          cancelNotice={describeCancelNotice(company.cancelMin)}
           slug={slug}
           companyName={company.nome}
           serviceId={service.id}

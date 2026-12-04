@@ -31,7 +31,10 @@ declare global {
   }
 }
 
-const INITIAL_STATE: BookingState = { status: "idle", message: "" };
+const INITIAL_STATE: BookingState = {
+  status: "idle",
+  message: "",
+};
 
 const FIELD_CLASS =
   "h-12 w-full rounded-lg border border-border bg-surface px-3 text-base";
@@ -116,7 +119,8 @@ export function BookingForm({
   backHref,
   newHref,
   siteKey,
-}: {
+  cancelNotice,
+}: Readonly<{
   slug: string;
   companyName: string;
   serviceId: string;
@@ -127,7 +131,8 @@ export function BookingForm({
   backHref: string;
   newHref: string;
   siteKey: string;
-}) {
+  cancelNotice: string;
+}>) {
   const [state, formAction] = useActionState<BookingState, FormData>(
     createPublicBookingAction,
     INITIAL_STATE,
@@ -334,7 +339,8 @@ export function BookingForm({
 
       <p className="text-xs text-muted-foreground">
         A barbearia confirma o seu horário. O pedido só vale depois da
-        confirmação.
+        confirmação. Depois de confirmado, você pode cancelar online{" "}
+        {cancelNotice}.
       </p>
     </form>
   );

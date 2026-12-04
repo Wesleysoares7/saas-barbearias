@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { Check, Copy, Loader2, MessageCircle } from "lucide-react";
-
+import { CANCEL_OPTIONS } from "@/lib/agendamento-publico/cancel-policy";
 import { setBookingConfigAction } from "@/app/painel/configuracoes/actions";
 import { Button } from "@/components/ui/button";
 
@@ -19,6 +19,7 @@ export type BookingSaved = {
   intervalMin: number;
   leadMin: number;
   maxDays: number;
+  cancelMin: number;
 };
 
 const INITIAL_STATE: ActionState = { success: false, message: "" };
@@ -62,10 +63,9 @@ function sanitizeSlug(value: string): string {
 }
 
 function slugify(value: string): string {
-  return sanitizeSlug(value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")).replace(
-    /^-+|-+$/g,
-    "",
-  );
+  return sanitizeSlug(
+    value.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+  ).replace(/^-+|-+$/g, "");
 }
 
 function SubmitButton() {
@@ -104,6 +104,7 @@ export function BookingLinkForm({
   const [leadMin, setLeadMin] = useState(saved.leadMin);
   const [maxDays, setMaxDays] = useState(saved.maxDays);
   const [copied, setCopied] = useState(false);
+  const [cancelMin, setCancelMin] = useState(saved.cancelMin);
 
   const [state, formAction] = useActionState<ActionState, FormData>(
     setBookingConfigAction,
@@ -112,25 +113,26 @@ export function BookingLinkForm({
 
   const origin = useSyncExternalStore(subscribe, getOrigin, getServerOrigin);
   const suggestion = slugify(companyName);
-  const link = saved.enabled && saved.slug ? `${origin}/agendar/${saved.slug}` : null;
+  const link =
+    saved.enabled && saved.slug ? `${origin}/agendar/${saved.slug}` : null;
   const whatsappHref = link
     ? `https://wa.me/?text=${encodeURIComponent(
         `Agende seu horário na ${companyName}: ${link}`,
       )}`
     : "#";
 
-  async function copyLink() {
-    if (!link) {
+  function copyLink() {
+    if (!link || !navigator.clipboard) {
       return;
     }
 
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
+    navigator.clipboard
+      .writeText(link)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => setCopied(false));
   }
 
   return (
@@ -169,7 +171,9 @@ export function BookingLinkForm({
             Endereço do link
           </label>
           <div className="flex items-center gap-2">
-            <span className="shrink-0 text-sm text-muted-foreground">/agendar/</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              /agendar/
+            </span>
             <input
               id="slug"
               name="slug"
@@ -198,7 +202,7 @@ export function BookingLinkForm({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label
               htmlFor="agendamento_intervalo_min"
@@ -264,6 +268,32 @@ export function BookingLinkForm({
               ))}
             </select>
           </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="agendamento_cancelamento_min"
+              className="text-sm font-medium text-foreground"
+            >
+              Cancelamento pelo cliente
+            </label>
+            <select
+              id="agendamento_cancelamento_min"
+              name="agendamento_cancelamento_min"
+              value={cancelMin}
+              onChange={(event) => setCancelMin(Number(event.target.value))}
+              className={FIELD_CLASS}
+            >
+              {CANCEL_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">
+              Vale para pedidos já confirmados. Depois do prazo, o cliente fala
+              com você para cancelar.
+            </p>
+          </div>
         </div>
 
         {state.message ? (
@@ -285,8 +315,12 @@ export function BookingLinkForm({
 
       {link ? (
         <div className="space-y-3 rounded-xl border border-border bg-surface-2 p-3">
-          <p className="text-xs text-muted-foreground">Link para enviar ao cliente</p>
-          <p className="text-sm font-medium break-all text-foreground">{link}</p>
+          <p className="text-xs text-muted-foreground">
+            Link para enviar ao cliente
+          </p>
+          <p className="text-sm font-medium break-all text-foreground">
+            {link}
+          </p>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button

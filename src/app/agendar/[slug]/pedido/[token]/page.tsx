@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  decideCancel,
+  describeCancelNotice,
+} from "@/lib/agendamento-publico/cancel-policy";
 
 import { formatBookingCode } from "@/lib/agendamento-publico/booking-code";
 import {
@@ -82,9 +86,13 @@ export default async function PedidoPage({ params }: Readonly<PageProps>) {
   const { company, appointment } = booking;
   const view = STATUS_VIEW[appointment.status];
   const now = new Date();
-  const isOpen =
-    appointment.status === "aguardando" || appointment.status === "agendado";
-  const canCancel = isOpen && new Date(appointment.dataHora) > now;
+  const decision = decideCancel(
+    appointment.status,
+    new Date(appointment.dataHora).getTime(),
+    now.getTime(),
+    company.cancelMin,
+  );
+  const canCancel = decision.allowed;
   const shopWhatsapp = whatsappHref(company.telefone);
 
   return (
@@ -148,6 +156,16 @@ export default async function PedidoPage({ params }: Readonly<PageProps>) {
         </section>
 
         {canCancel ? <CancelButton slug={company.slug} token={token} /> : null}
+
+        {appointment.status === "agendado" && decision.reason !== "past" ? (
+          <p className="rounded-xl border border-border bg-surface p-3 text-xs text-muted-foreground">
+            {decision.reason === "too_late"
+              ? `O prazo de cancelamento online (${describeCancelNotice(
+                  company.cancelMin,
+                )}) já passou. Para cancelar agora, fale com a barbearia.`
+              : `Cancelamento online ${describeCancelNotice(company.cancelMin)}.`}
+          </p>
+        ) : null}
 
         <div className="flex flex-col gap-2 sm:flex-row">
           {shopWhatsapp ? (
