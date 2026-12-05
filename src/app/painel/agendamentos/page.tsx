@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/painel/ui/page-header";
 import { CalendarClock, Plus } from "lucide-react";
-
+import { CancelNoticeList } from "@/components/painel/agendamentos/cancel-notice-list";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/painel/ui/form-dialog";
 import { CreateAppointmentForm } from "@/components/painel/agendamentos/create-appointment-form";
@@ -174,6 +174,8 @@ type AppointmentRow = {
   data_hora_fim: string | null;
   status: AppointmentStatus;
   observacoes: string | null;
+  cancelado_pela_empresa_em: string | null;
+  cliente_avisado_cancelamento_em: string | null;
 };
 
 type RawAppointmentRow = Omit<AppointmentRow, "status"> & {
@@ -224,7 +226,7 @@ export default async function AgendamentosPage({
   let appointmentsQuery = supabase
     .from("appointments")
     .select(
-      "id, customer_id, cliente_nome, cliente_telefone, employee_id, service_id, data_hora, data_hora_fim, status, observacoes",
+      "id, customer_id, cliente_nome, cliente_telefone, employee_id, service_id, data_hora, data_hora_fim, status, observacoes, cancelado_pela_empresa_em, cliente_avisado_cancelamento_em",
     )
     .eq("company_id", companyId)
     .neq("status", "excluido");
@@ -343,6 +345,34 @@ export default async function AgendamentosPage({
     (page - 1) * COMPLETED_PAGE_SIZE,
     page * COMPLETED_PAGE_SIZE,
   );
+
+  const noticeNow = new Date();
+  const cancelNoticeRows = appointments
+    .filter(
+      (appointment) =>
+        appointment.status === "cancelado" &&
+        appointment.cancelado_pela_empresa_em !== null &&
+        appointment.cliente_avisado_cancelamento_em === null &&
+        new Date(appointment.data_hora) > noticeNow,
+    )
+    .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
+
+  let noticeCompanyName = "";
+  let noticeBookingSlug: string | null = null;
+
+  if (cancelNoticeRows.length > 0) {
+    const { data: companyRow } = await supabase
+      .from("companies")
+      .select("nome, slug, agendamento_online")
+      .eq("id", companyId)
+      .maybeSingle();
+
+    noticeCompanyName = companyRow?.nome ?? "";
+    noticeBookingSlug =
+      companyRow?.agendamento_online && companyRow?.slug
+        ? companyRow.slug
+        : null;
+  }
 
   const pendingGroups = groupByDay(pendingAppointments);
   const completedGroups = groupByDay(completedAppointments);
@@ -485,6 +515,23 @@ export default async function AgendamentosPage({
       <AwaitingList
         canUpdate={canUpdateAppointment}
         items={awaitingAppointments.map((appointment) => ({
+          id: appointment.id,
+          clienteNome: appointment.cliente_nome,
+          clienteTelefone: appointment.cliente_telefone,
+          dataHora: appointment.data_hora,
+          servicoNome: services.find(
+            (service) => service.id === appointment.service_id,
+          )?.nome,
+          funcionarioNome: employees.find(
+            (employee) => employee.id === appointment.employee_id,
+          )?.nome,
+        }))}
+      />
+
+      <CancelNoticeList
+        companyName={noticeCompanyName}
+        bookingSlug={noticeBookingSlug}
+        items={cancelNoticeRows.map((appointment) => ({
           id: appointment.id,
           clienteNome: appointment.cliente_nome,
           clienteTelefone: appointment.cliente_telefone,

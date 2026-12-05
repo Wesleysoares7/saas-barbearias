@@ -2,11 +2,8 @@
 
 import { type FormEvent, useActionState, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
-
 import { Pencil } from "lucide-react";
-
 import { AppointmentDetailsDialog } from "@/components/painel/agendamentos/appointment-details-dialog";
-
 import { Button } from "@/components/ui/button";
 import { ConfirmDelete } from "@/components/painel/ui/confirm-delete";
 import {
@@ -31,6 +28,7 @@ import {
   hasEmployeeConflict,
   type AppointmentSlot,
 } from "@/lib/appointments/conflict";
+import { CancelConfirmedButton } from "@/components/painel/agendamentos/cancel-confirmed-button";
 
 type AppointmentStatus = "agendado" | "concluido" | "cancelado";
 
@@ -350,6 +348,12 @@ export function AppointmentItemForm({
                 Editar
               </Button>
             ) : null}
+            {canUpdate && appointment.status === "agendado" ? (
+              <CancelConfirmedButton
+                appointmentId={appointment.id}
+                clienteNome={appointment.cliente_nome}
+              />
+            ) : null}
             {canDelete ? (
               <ConfirmDelete
                 title={appointment.cliente_nome}
@@ -540,6 +544,15 @@ export function AppointmentItemForm({
             {showRefundWarning ? (
               <p className="md:col-span-2 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
                 O pagamento sera removido do caixa.
+              </p>
+            ) : null}
+
+            {canUpdate &&
+            appointment.status === "agendado" &&
+            selectedStatus === "cancelado" ? (
+              <p className="md:col-span-2 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                Depois de salvar, aparecerá no topo da página o botão para
+                avisar o cliente pelo WhatsApp.
               </p>
             ) : null}
 
