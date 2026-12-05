@@ -967,14 +967,38 @@ export async function completeAppointmentAndRegisterPaymentAction(
 }
 
 
-async function resolveAwaitingAppointment(
+// SUBSTITUA em src/app/painel/agendamentos/actions.ts tudo o que vem DEPOIS de
+// confirmAppointmentAction/rejectAppointmentAction antigos: apague desde
+//   async function resolveAwaitingAppointment(
+// ate o FIM do arquivo e cole este bloco no lugar.
+// (Mantem exatamente o mesmo comportamento; so tira a repeticao.)
+
+type AppointmentBase = {
+  id: string;
+  status: string;
+  employee_id: string;
+};
+
+type ManageableAppointment<Row extends AppointmentBase> =
+  | { ok: false; result: ActionState }
+  | {
+      ok: true;
+      supabase: Awaited<ReturnType<typeof getAccessContext>>["supabase"];
+      companyId: string;
+      current: Row;
+    };
+
+// Parte comum das acoes que respondem/alteram UM agendamento existente:
+// le o id, confere empresa e permissao, carrega o agendamento e garante que
+// funcionario so mexe nos proprios atendimentos.
+async function loadManageableAppointment<Row extends AppointmentBase>(
   formData: FormData,
-  nextStatus: "agendado" | "cancelado",
-): Promise<ActionState> {
+  columns: string,
+): Promise<ManageableAppointment<Row>> {
   const id = sanitizeText(formData.get("id"));
 
   if (!id) {
-    return { success: false, message: "Agendamento invalido." };
+    return { ok: false, result: { success: false, message: "Agendamento invalido." } };
   }
 
   const {
@@ -987,34 +1011,79 @@ async function resolveAwaitingAppointment(
 
   if (!companyId || !role) {
     return {
-      success: false,
-      message: errorMessage ?? "Nao foi possivel identificar sua empresa.",
+      ok: false,
+      result: {
+        success: false,
+        message: errorMessage ?? "Nao foi possivel identificar sua empresa.",
+      },
     };
   }
 
   if (!canPerformAction(role, "agendamentos", "update")) {
     return {
-      success: false,
-      message: "Seu perfil nao tem permissao para atualizar agendamentos.",
+      ok: false,
+      result: {
+        success: false,
+        message: "Seu perfil nao tem permissao para atualizar agendamentos.",
+      },
     };
   }
 
-  const { data: current } = await supabase
+  const { data } = await supabase
     .from("appointments")
-    .select(
-      "id, status, employee_id, cliente_nome, cliente_telefone, customer_id, public_token",
-    )
+    .select(columns)
     .eq("id", id)
     .eq("company_id", companyId)
     .maybeSingle();
 
+  const current = data as unknown as Row | null;
+
   if (!current) {
-    return { success: false, message: "Agendamento invalido para sua empresa." };
+    return {
+      ok: false,
+      result: { success: false, message: "Agendamento invalido para sua empresa." },
+    };
   }
 
   if (role === "employee" && ownEmployeeId && current.employee_id !== ownEmployeeId) {
-    return { success: false, message: "Voce so pode gerenciar seus proprios atendimentos." };
+    return {
+      ok: false,
+      result: {
+        success: false,
+        message: "Voce so pode gerenciar seus proprios atendimentos.",
+      },
+    };
   }
+
+  return { ok: true, supabase, companyId, current };
+}
+
+function revalidateAgendamentos() {
+  revalidatePath("/painel");
+  revalidatePath("/painel/agendamentos");
+}
+
+type AwaitingAppointmentRow = AppointmentBase & {
+  cliente_nome: string | null;
+  cliente_telefone: string | null;
+  customer_id: string | null;
+  public_token: string | null;
+};
+
+async function resolveAwaitingAppointment(
+  formData: FormData,
+  nextStatus: "agendado" | "cancelado",
+): Promise<ActionState> {
+  const loaded = await loadManageableAppointment<AwaitingAppointmentRow>(
+    formData,
+    "id, status, employee_id, cliente_nome, cliente_telefone, customer_id, public_token",
+  );
+
+  if (!loaded.ok) {
+    return loaded.result;
+  }
+
+  const { supabase, companyId, current } = loaded;
 
   if (current.status !== "aguardando") {
     return { success: false, message: "Este pedido ja foi respondido." };
@@ -1044,7 +1113,7 @@ async function resolveAwaitingAppointment(
   const { data: updated, error } = await supabase
     .from("appointments")
     .update(updates)
-    .eq("id", id)
+    .eq("id", current.id)
     .eq("company_id", companyId)
     .eq("status", "aguardando")
     .select("id")
@@ -1069,12 +1138,11 @@ async function resolveAwaitingAppointment(
 
   const notify = {
     slug: (company?.slug as string | null | undefined) ?? null,
-    token: (current.public_token as string | null | undefined) ?? null,
+    token: current.public_token ?? null,
     companyName: String(company?.nome ?? ""),
   };
 
-  revalidatePath("/painel");
-  revalidatePath("/painel/agendamentos");
+  revalidateAgendamentos();
   revalidatePath("/painel/clientes");
 
   if (nextStatus === "cancelado") {
@@ -1108,53 +1176,20 @@ export async function rejectAppointmentAction(
   return resolveAwaitingAppointment(formData, "cancelado");
 }
 
-
 export async function cancelConfirmedAppointmentAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const id = sanitizeText(formData.get("id"));
+  const loaded = await loadManageableAppointment<AppointmentBase>(
+    formData,
+    "id, status, employee_id",
+  );
 
-  if (!id) {
-    return { success: false, message: "Agendamento invalido." };
+  if (!loaded.ok) {
+    return loaded.result;
   }
 
-  const {
-    supabase,
-    companyId,
-    role,
-    errorMessage,
-    employeeId: ownEmployeeId,
-  } = await getCompanyScope();
-
-  if (!companyId || !role) {
-    return {
-      success: false,
-      message: errorMessage ?? "Nao foi possivel identificar sua empresa.",
-    };
-  }
-
-  if (!canPerformAction(role, "agendamentos", "update")) {
-    return {
-      success: false,
-      message: "Seu perfil nao tem permissao para atualizar agendamentos.",
-    };
-  }
-
-  const { data: current } = await supabase
-    .from("appointments")
-    .select("id, status, employee_id")
-    .eq("id", id)
-    .eq("company_id", companyId)
-    .maybeSingle();
-
-  if (!current) {
-    return { success: false, message: "Agendamento invalido para sua empresa." };
-  }
-
-  if (role === "employee" && ownEmployeeId && current.employee_id !== ownEmployeeId) {
-    return { success: false, message: "Voce so pode gerenciar seus proprios atendimentos." };
-  }
+  const { supabase, companyId, current } = loaded;
 
   if (current.status !== "agendado") {
     return {
@@ -1166,7 +1201,7 @@ export async function cancelConfirmedAppointmentAction(
   const { data: updated, error } = await supabase
     .from("appointments")
     .update({ status: "cancelado" })
-    .eq("id", id)
+    .eq("id", current.id)
     .eq("company_id", companyId)
     .eq("status", "agendado")
     .select("id")
@@ -1183,8 +1218,7 @@ export async function cancelConfirmedAppointmentAction(
     return { success: false, message: "A situacao do agendamento mudou. Atualize a pagina." };
   }
 
-  revalidatePath("/painel");
-  revalidatePath("/painel/agendamentos");
+  revalidateAgendamentos();
 
   return {
     success: true,
@@ -1192,52 +1226,24 @@ export async function cancelConfirmedAppointmentAction(
   };
 }
 
+type CancelledAppointmentRow = AppointmentBase & {
+  cancelado_pela_empresa_em: string | null;
+};
+
 export async function markCancellationNotifiedAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const id = sanitizeText(formData.get("id"));
+  const loaded = await loadManageableAppointment<CancelledAppointmentRow>(
+    formData,
+    "id, status, employee_id, cancelado_pela_empresa_em",
+  );
 
-  if (!id) {
-    return { success: false, message: "Agendamento invalido." };
+  if (!loaded.ok) {
+    return loaded.result;
   }
 
-  const {
-    supabase,
-    companyId,
-    role,
-    errorMessage,
-    employeeId: ownEmployeeId,
-  } = await getCompanyScope();
-
-  if (!companyId || !role) {
-    return {
-      success: false,
-      message: errorMessage ?? "Nao foi possivel identificar sua empresa.",
-    };
-  }
-
-  if (!canPerformAction(role, "agendamentos", "update")) {
-    return {
-      success: false,
-      message: "Seu perfil nao tem permissao para atualizar agendamentos.",
-    };
-  }
-
-  const { data: current } = await supabase
-    .from("appointments")
-    .select("id, status, employee_id, cancelado_pela_empresa_em")
-    .eq("id", id)
-    .eq("company_id", companyId)
-    .maybeSingle();
-
-  if (!current) {
-    return { success: false, message: "Agendamento invalido para sua empresa." };
-  }
-
-  if (role === "employee" && ownEmployeeId && current.employee_id !== ownEmployeeId) {
-    return { success: false, message: "Voce so pode gerenciar seus proprios atendimentos." };
-  }
+  const { supabase, companyId, current } = loaded;
 
   if (current.status !== "cancelado" || !current.cancelado_pela_empresa_em) {
     return { success: false, message: "Este agendamento nao precisa de aviso." };
@@ -1246,7 +1252,7 @@ export async function markCancellationNotifiedAction(
   const { error } = await supabase
     .from("appointments")
     .update({ cliente_avisado_cancelamento_em: new Date().toISOString() })
-    .eq("id", id)
+    .eq("id", current.id)
     .eq("company_id", companyId);
 
   if (error) {
@@ -1256,9 +1262,7 @@ export async function markCancellationNotifiedAction(
     };
   }
 
-  revalidatePath("/painel");
-  revalidatePath("/painel/agendamentos");
+  revalidateAgendamentos();
 
   return { success: true, message: "Aviso registrado." };
 }
-
