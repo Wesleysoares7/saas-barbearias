@@ -1108,3 +1108,157 @@ export async function rejectAppointmentAction(
   return resolveAwaitingAppointment(formData, "cancelado");
 }
 
+
+export async function cancelConfirmedAppointmentAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const id = sanitizeText(formData.get("id"));
+
+  if (!id) {
+    return { success: false, message: "Agendamento invalido." };
+  }
+
+  const {
+    supabase,
+    companyId,
+    role,
+    errorMessage,
+    employeeId: ownEmployeeId,
+  } = await getCompanyScope();
+
+  if (!companyId || !role) {
+    return {
+      success: false,
+      message: errorMessage ?? "Nao foi possivel identificar sua empresa.",
+    };
+  }
+
+  if (!canPerformAction(role, "agendamentos", "update")) {
+    return {
+      success: false,
+      message: "Seu perfil nao tem permissao para atualizar agendamentos.",
+    };
+  }
+
+  const { data: current } = await supabase
+    .from("appointments")
+    .select("id, status, employee_id")
+    .eq("id", id)
+    .eq("company_id", companyId)
+    .maybeSingle();
+
+  if (!current) {
+    return { success: false, message: "Agendamento invalido para sua empresa." };
+  }
+
+  if (role === "employee" && ownEmployeeId && current.employee_id !== ownEmployeeId) {
+    return { success: false, message: "Voce so pode gerenciar seus proprios atendimentos." };
+  }
+
+  if (current.status !== "agendado") {
+    return {
+      success: false,
+      message: "So e possivel cancelar por aqui um agendamento confirmado.",
+    };
+  }
+
+  const { data: updated, error } = await supabase
+    .from("appointments")
+    .update({ status: "cancelado" })
+    .eq("id", id)
+    .eq("company_id", companyId)
+    .eq("status", "agendado")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    return {
+      success: false,
+      message: friendlyDbError(error, "Nao foi possivel cancelar. Tente novamente."),
+    };
+  }
+
+  if (!updated) {
+    return { success: false, message: "A situacao do agendamento mudou. Atualize a pagina." };
+  }
+
+  revalidatePath("/painel");
+  revalidatePath("/painel/agendamentos");
+
+  return {
+    success: true,
+    message: "Agendamento cancelado. Avise o cliente pelo WhatsApp.",
+  };
+}
+
+export async function markCancellationNotifiedAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const id = sanitizeText(formData.get("id"));
+
+  if (!id) {
+    return { success: false, message: "Agendamento invalido." };
+  }
+
+  const {
+    supabase,
+    companyId,
+    role,
+    errorMessage,
+    employeeId: ownEmployeeId,
+  } = await getCompanyScope();
+
+  if (!companyId || !role) {
+    return {
+      success: false,
+      message: errorMessage ?? "Nao foi possivel identificar sua empresa.",
+    };
+  }
+
+  if (!canPerformAction(role, "agendamentos", "update")) {
+    return {
+      success: false,
+      message: "Seu perfil nao tem permissao para atualizar agendamentos.",
+    };
+  }
+
+  const { data: current } = await supabase
+    .from("appointments")
+    .select("id, status, employee_id, cancelado_pela_empresa_em")
+    .eq("id", id)
+    .eq("company_id", companyId)
+    .maybeSingle();
+
+  if (!current) {
+    return { success: false, message: "Agendamento invalido para sua empresa." };
+  }
+
+  if (role === "employee" && ownEmployeeId && current.employee_id !== ownEmployeeId) {
+    return { success: false, message: "Voce so pode gerenciar seus proprios atendimentos." };
+  }
+
+  if (current.status !== "cancelado" || !current.cancelado_pela_empresa_em) {
+    return { success: false, message: "Este agendamento nao precisa de aviso." };
+  }
+
+  const { error } = await supabase
+    .from("appointments")
+    .update({ cliente_avisado_cancelamento_em: new Date().toISOString() })
+    .eq("id", id)
+    .eq("company_id", companyId);
+
+  if (error) {
+    return {
+      success: false,
+      message: friendlyDbError(error, "Nao foi possivel registrar o aviso. Tente novamente."),
+    };
+  }
+
+  revalidatePath("/painel");
+  revalidatePath("/painel/agendamentos");
+
+  return { success: true, message: "Aviso registrado." };
+}
+
