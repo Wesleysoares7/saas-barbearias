@@ -15,6 +15,7 @@ export type CancelNoticeItem = {
   dataHora: string;
   servicoNome?: string;
   funcionarioNome?: string;
+  motivo?: string | null;
 };
 
 type ActionState = {
@@ -44,10 +45,16 @@ function buildWhatsappHref(
     digits.startsWith("55") && digits.length >= 12 ? digits : `55${digits}`;
   const when = formatDateTimeBR(item.dataHora);
   const shop = companyName ? ` em ${companyName}` : "";
+  const reason = (item.motivo ?? "").trim().replace(/[.!?\s]+$/, "");
   let text = `Olá, ${item.clienteNome}! Infelizmente precisamos cancelar o seu agendamento de ${
     item.servicoNome ?? "atendimento"
-  } em ${when}${shop}. Pedimos desculpas pelo imprevisto.`;
+  } em ${when}${shop}.`;
 
+  if (reason) {
+    text += ` Motivo: ${reason}.`;
+  }
+
+  text += " Pedimos desculpas pelo imprevisto.";
   text += bookingSlug
     ? ` Se quiser remarcar, escolha outro horário aqui: ${origin}/agendar/${bookingSlug}`
     : " Se quiser remarcar, é só responder esta mensagem.";
@@ -114,6 +121,12 @@ function NoticeRow({
           Sem telefone cadastrado: avise por outro meio.
         </p>
       )}
+
+      {item.motivo ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Motivo: {item.motivo}
+        </p>
+      ) : null}
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         {href ? (

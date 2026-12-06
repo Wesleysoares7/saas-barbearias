@@ -50,3 +50,10 @@ export function decideCancel(
     ? { allowed: true, reason: "ok" }
     : { allowed: false, reason: "too_late" };
 }
+
+export const CANCEL_REASON_SUGGESTIONS = [
+  "Imprevisto com o profissional",
+  "Profissional indisponível",
+  "Problema no estabelecimento",
+  "Não vamos abrir neste dia",
+];

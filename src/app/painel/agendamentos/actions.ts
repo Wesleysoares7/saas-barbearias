@@ -451,6 +451,9 @@ export async function updateAppointmentAction(
   const dataHoraInput = sanitizeText(formData.get("data_hora"));
   const statusInput = sanitizeText(formData.get("status"));
   const observacoes = sanitizeText(formData.get("observacoes"));
+  const motivoCancelamento = sanitizeText(formData.get("motivo_cancelamento"))
+    .replace(/\s+/g, " ")
+    .slice(0, 200);
 
   if (!id) {
     return {
@@ -662,6 +665,8 @@ export async function updateAppointmentAction(
       data_hora_fim: dataHoraFim,
       status: statusInput,
       observacoes: observacoes || null,
+      motivo_cancelamento:
+        statusInput === "cancelado" ? motivoCancelamento || null : null,
     })
     .eq("id", id)
     .eq("company_id", companyId);
@@ -823,9 +828,6 @@ async function calculatePaymentValues(
   return { ok: true, valor, percentualComissao, valorComissao };
 }
 
-// Fluxo em etapa unica: concluir o atendimento e registrar o pagamento juntos.
-// Supabase-js nao suporta transacao multi-tabela no client; em caso de falha ao
-// inserir o pagamento, a atualizacao do status e revertida (melhor esforco).
 export async function completeAppointmentAndRegisterPaymentAction(
   _prevState: ActionState,
   formData: FormData,
@@ -966,13 +968,6 @@ export async function completeAppointmentAndRegisterPaymentAction(
   };
 }
 
-
-// SUBSTITUA em src/app/painel/agendamentos/actions.ts tudo o que vem DEPOIS de
-// confirmAppointmentAction/rejectAppointmentAction antigos: apague desde
-//   async function resolveAwaitingAppointment(
-// ate o FIM do arquivo e cole este bloco no lugar.
-// (Mantem exatamente o mesmo comportamento; so tira a repeticao.)
-
 type AppointmentBase = {
   id: string;
   status: string;
@@ -988,9 +983,6 @@ type ManageableAppointment<Row extends AppointmentBase> =
       current: Row;
     };
 
-// Parte comum das acoes que respondem/alteram UM agendamento existente:
-// le o id, confere empresa e permissao, carrega o agendamento e garante que
-// funcionario so mexe nos proprios atendimentos.
 async function loadManageableAppointment<Row extends AppointmentBase>(
   formData: FormData,
   columns: string,
@@ -1094,7 +1086,6 @@ async function resolveAwaitingAppointment(
   };
   let customerLinkFailed = false;
 
-  // So confirma => vira cliente. Pedido recusado nao cria cadastro.
   if (nextStatus === "agendado" && !current.customer_id) {
     const customer = await findOrCreateCustomer(supabase, companyId, {
       nome: String(current.cliente_nome ?? ""),
@@ -1198,9 +1189,13 @@ export async function cancelConfirmedAppointmentAction(
     };
   }
 
+  const motivo = sanitizeText(formData.get("motivo"))
+    .replace(/\s+/g, " ")
+    .slice(0, 200);
+
   const { data: updated, error } = await supabase
     .from("appointments")
-    .update({ status: "cancelado" })
+    .update({ status: "cancelado", motivo_cancelamento: motivo || null })
     .eq("id", current.id)
     .eq("company_id", companyId)
     .eq("status", "agendado")

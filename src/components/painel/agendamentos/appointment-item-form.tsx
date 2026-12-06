@@ -29,6 +29,7 @@ import {
   type AppointmentSlot,
 } from "@/lib/appointments/conflict";
 import { CancelConfirmedButton } from "@/components/painel/agendamentos/cancel-confirmed-button";
+import { CANCEL_REASON_SUGGESTIONS } from "@/lib/agendamento-publico/cancel-policy";
 
 type AppointmentStatus = "agendado" | "concluido" | "cancelado";
 
@@ -43,6 +44,7 @@ type AppointmentItem = {
   data_hora_fim: string | null;
   status: AppointmentStatus;
   observacoes: string | null;
+  motivo_cancelamento?: string | null;
 };
 
 type OptionItem = {
@@ -540,6 +542,36 @@ export function AppointmentItemForm({
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-zinc-100 outline-none focus:border-brand"
               />
             </div>
+
+            {selectedStatus === "cancelado" ? (
+              <div className="space-y-1 md:col-span-2">
+                <label
+                  htmlFor={`agendamento-motivo-${appointment.id}`}
+                  className="text-sm text-zinc-200"
+                >
+                  Motivo do cancelamento (opcional)
+                </label>
+                <input
+                  id={`agendamento-motivo-${appointment.id}`}
+                  name="motivo_cancelamento"
+                  type="text"
+                  maxLength={200}
+                  list={`motivos-edicao-${appointment.id}`}
+                  autoComplete="off"
+                  defaultValue={appointment.motivo_cancelamento ?? ""}
+                  className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-base text-zinc-100 outline-none focus:border-brand sm:text-sm"
+                />
+                <datalist id={`motivos-edicao-${appointment.id}`}>
+                  {CANCEL_REASON_SUGGESTIONS.map((reason) => (
+                    <option key={reason} value={reason} />
+                  ))}
+                </datalist>
+                <p className="text-xs text-zinc-400">
+                  O cliente verá este motivo no aviso e na página de
+                  acompanhamento dele. Não coloque dados de outras pessoas.
+                </p>
+              </div>
+            ) : null}
 
             {showRefundWarning ? (
               <p className="md:col-span-2 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">

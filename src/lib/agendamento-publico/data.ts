@@ -339,6 +339,8 @@ export type PublicBooking = {
     servicoNome: string;
     profissionalNome: string;
     codigo: string | null;
+    canceledByCompany: boolean;
+    motivo: string | null;
   };
 };
 
@@ -382,7 +384,9 @@ export async function getPublicBooking(
   // O pedido precisa pertencer a empresa do endereco.
   const { data: appointmentData, error: appointmentError } = await admin
     .from("appointments")
-    .select("id, status, data_hora, service_id, employee_id, codigo_consulta")
+    .select(
+      "id, status, data_hora, service_id, employee_id, codigo_consulta, cancelado_pela_empresa_em, motivo_cancelamento",
+    )
     .eq("public_token", token)
     .eq("company_id", company.id)
     .maybeSingle();
@@ -398,6 +402,8 @@ export async function getPublicBooking(
     service_id: string;
     employee_id: string;
     codigo_consulta: string | null;
+    cancelado_pela_empresa_em: string | null;
+    motivo_cancelamento: string | null;
   };
 
   if (!TRACKABLE_STATUSES.includes(appointment.status)) {
@@ -443,6 +449,8 @@ export async function getPublicBooking(
         (employeeResponse.data as { nome: string } | null)?.nome ??
         "Profissional",
       codigo: appointment.codigo_consulta ?? null,
+      canceledByCompany: appointment.cancelado_pela_empresa_em !== null,
+      motivo: appointment.motivo_cancelamento ?? null,
     },
   };
 }
