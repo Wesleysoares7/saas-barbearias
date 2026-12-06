@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { CANCEL_REASON_SUGGESTIONS } from "@/lib/agendamento-publico/cancel-policy";
 
 type ActionState = {
   success: boolean;
@@ -54,6 +55,7 @@ export function CancelConfirmedButton({
     },
     INITIAL_STATE,
   );
+  const listId = `motivos-${appointmentId}`;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -79,6 +81,28 @@ export function CancelConfirmedButton({
 
         <form action={formAction} className="space-y-3">
           <input type="hidden" name="id" value={appointmentId} />
+
+          <label className="block space-y-1 text-sm text-zinc-300">
+            Motivo (opcional)
+            <input
+              type="text"
+              name="motivo"
+              maxLength={200}
+              list={listId}
+              autoComplete="off"
+              placeholder="Ex.: imprevisto com o profissional"
+              className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-base text-zinc-100 outline-none focus:border-brand sm:text-sm"
+            />
+          </label>
+          <datalist id={listId}>
+            {CANCEL_REASON_SUGGESTIONS.map((reason) => (
+              <option key={reason} value={reason} />
+            ))}
+          </datalist>
+          <p className="text-xs text-muted-foreground">
+            O cliente verá este motivo na mensagem de aviso e na página de
+            acompanhamento dele. Não coloque dados de outras pessoas.
+          </p>
 
           {state.message && !state.success ? (
             <p

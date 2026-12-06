@@ -84,7 +84,16 @@ export default async function PedidoPage({ params }: Readonly<PageProps>) {
   }
 
   const { company, appointment } = booking;
-  const view = STATUS_VIEW[appointment.status];
+  const view =
+    appointment.status === "cancelado" && appointment.canceledByCompany
+      ? {
+          label: "Cancelado pela barbearia",
+          text: `Precisamos cancelar este agendamento.${
+            appointment.motivo ? ` Motivo: ${appointment.motivo}.` : ""
+          } Pedimos desculpas pelo imprevisto. Você pode escolher outro horário.`,
+          className: STATUS_VIEW.cancelado.className,
+        }
+      : STATUS_VIEW[appointment.status];
   const now = new Date();
   const decision = decideCancel(
     appointment.status,

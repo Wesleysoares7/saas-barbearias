@@ -176,6 +176,7 @@ type AppointmentRow = {
   observacoes: string | null;
   cancelado_pela_empresa_em: string | null;
   cliente_avisado_cancelamento_em: string | null;
+  motivo_cancelamento: string | null;
 };
 
 type RawAppointmentRow = Omit<AppointmentRow, "status"> & {
@@ -226,7 +227,7 @@ export default async function AgendamentosPage({
   let appointmentsQuery = supabase
     .from("appointments")
     .select(
-      "id, customer_id, cliente_nome, cliente_telefone, employee_id, service_id, data_hora, data_hora_fim, status, observacoes, cancelado_pela_empresa_em, cliente_avisado_cancelamento_em",
+      "id, customer_id, cliente_nome, cliente_telefone, employee_id, service_id, data_hora, data_hora_fim, status, observacoes, cancelado_pela_empresa_em, cliente_avisado_cancelamento_em, motivo_cancelamento",
     )
     .eq("company_id", companyId)
     .neq("status", "excluido");
@@ -536,6 +537,7 @@ export default async function AgendamentosPage({
           clienteNome: appointment.cliente_nome,
           clienteTelefone: appointment.cliente_telefone,
           dataHora: appointment.data_hora,
+          motivo: appointment.motivo_cancelamento,
           servicoNome: services.find(
             (service) => service.id === appointment.service_id,
           )?.nome,
