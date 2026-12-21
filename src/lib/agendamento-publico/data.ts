@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import {
   BILLING_SELECT,
   resolveBillingState,
@@ -62,7 +63,7 @@ type CompanyRow = BillingRow & {
   agendamento_cancelamento_min: number | null;
 };
 
-export async function getPublicCompany(slug: string): Promise<CompanyLookup> {
+const _getPublicCompany = async (slug: string): Promise<CompanyLookup> => {
   if (slug.length < 3 || slug.length > 40 || !SLUG_PATTERN.test(slug)) {
     return { kind: "not_found" };
   }
@@ -109,11 +110,13 @@ export async function getPublicCompany(slug: string): Promise<CompanyLookup> {
       cancelMin: row.agendamento_cancelamento_min ?? 120,
     },
   };
-}
+};
 
-export async function getPublicOptions(
+export const getPublicCompany = unstable_cache(_getPublicCompany, ["public-company"], { revalidate: 60 });
+
+const _getPublicOptions = async (
   companyId: string,
-): Promise<{ services: PublicService[]; employees: PublicEmployee[] }> {
+): Promise<{ services: PublicService[]; employees: PublicEmployee[] }> => {
   const admin = createSupabaseAdminClient();
 
   const [servicesResponse, employeesResponse, hoursResponse] =
@@ -161,7 +164,9 @@ export async function getPublicOptions(
     .map((employee) => ({ id: employee.id, nome: employee.nome }));
 
   return { services, employees };
-}
+};
+
+export const getPublicOptions = unstable_cache(_getPublicOptions, ["public-options"], { revalidate: 60 });
 
 function isRealDate(date: string): boolean {
   const parsed = new Date(`${date}T12:00:00Z`);
