@@ -5,10 +5,15 @@ import { useEffect } from "react";
 
 export function AutoRefresh({
   everyMs = 30000,
-}: Readonly<{ everyMs?: number }>) {
+  enabled = true,
+}: Readonly<{ everyMs?: number; enabled?: boolean }>) {
   const router = useRouter();
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
     const id = setInterval(() => {
       if (document.visibilityState === "visible") {
         router.refresh();
@@ -16,7 +21,7 @@ export function AutoRefresh({
     }, everyMs);
 
     return () => clearInterval(id);
-  }, [router, everyMs]);
+  }, [router, everyMs, enabled]);
 
   return null;
 }
