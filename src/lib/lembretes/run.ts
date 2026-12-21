@@ -253,32 +253,45 @@ export async function runReminders(
   let notified = 0;
   let skipped = 0;
 
-  for (const appointment of appointments) {
-    const company = companies.get(appointment.company_id);
-    const billing = company ? resolveBillingState(company) : null;
+  const BATCH_SIZE = 5;
+  for (let i = 0; i < appointments.length; i += BATCH_SIZE) {
+    const batch = appointments.slice(i, i + BATCH_SIZE);
+    const results = await Promise.allSettled(
+      batch.map(async (appointment) => {
+        const company = companies.get(appointment.company_id);
+        const billing = company ? resolveBillingState(company) : null;
 
-    if (!billing || billing.blocked || billing.limited) {
-      skipped += 1;
-      continue;
-    }
+        if (!billing || billing.blocked || billing.limited) {
+          return { delivered: false, type: "skipped" };
+        }
 
-    const userId = employees.get(appointment.employee_id) ?? null;
-    const delivered = await notifyAppointment({
-      admin,
-      appointment,
-      userId,
-      serviceName: services.get(appointment.service_id) ?? "Atendimento",
-      hasPush: userId !== null && pushUsers.has(userId),
-      hasTelegram: telegramEmployees.has(appointment.employee_id),
-      now,
-      origin,
+        const userId = employees.get(appointment.employee_id) ?? null;
+        const delivered = await notifyAppointment({
+          admin,
+          appointment,
+          userId,
+          serviceName: services.get(appointment.service_id) ?? "Atendimento",
+          hasPush: userId !== null && pushUsers.has(userId),
+          hasTelegram: telegramEmployees.has(appointment.employee_id),
+          now,
+          origin,
+        });
+
+        return { delivered, type: delivered ? "notified" : "skipped" };
+      }),
+    );
+
+    results.forEach((result) => {
+      if (result.status === "fulfilled") {
+        if (result.value.type === "notified") {
+          notified += 1;
+        } else {
+          skipped += 1;
+        }
+      } else {
+        skipped += 1;
+      }
     });
-
-    if (delivered) {
-      notified += 1;
-    } else {
-      skipped += 1;
-    }
   }
 
   // Limpeza: registros antigos nao servem mais.
