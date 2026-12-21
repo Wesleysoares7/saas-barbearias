@@ -103,6 +103,6 @@ export async function GET() {
         funcionario: employees.get(item.employee_id) ?? "",
       })),
     },
-    { headers },
+    { headers: { "Cache-Control": "private, max-age=30" } },
   );
 }
