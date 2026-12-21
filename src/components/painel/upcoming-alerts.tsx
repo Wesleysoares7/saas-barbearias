@@ -51,9 +51,22 @@ export function UpcomingAlerts() {
   // Busca os proximos atendimentos.
   useEffect(() => {
     let active = true;
+    let inFlight = false;
+    let reloadPending = false;
+    let intervalId: ReturnType<typeof setInterval> | undefined;
+    const controller = new AbortController();
 
-    function load() {
-      fetch("/api/painel/proximos", { cache: "no-store" })
+    function load(afterCurrent = false) {
+      if (inFlight) {
+        reloadPending ||= afterCurrent;
+        return;
+      }
+
+      inFlight = true;
+      fetch("/api/painel/proximos", {
+        cache: "no-store",
+        signal: controller.signal,
+      })
         .then((response) =>
           response.ok ? (response.json() as Promise<Payload>) : null,
         )
@@ -69,23 +82,32 @@ export function UpcomingAlerts() {
               : data.items,
           );
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          inFlight = false;
+          if (active && reloadPending && !document.hidden) {
+            reloadPending = false;
+            load();
+          }
+        });
     }
 
     function onVisible() {
-      if (document.visibilityState === "visible") {
-        load();
+      clearInterval(intervalId);
+      if (document.hidden) {
+        reloadPending = false;
+      } else {
+        load(true);
+        intervalId = setInterval(load, POLL_MS);
       }
     }
 
-    load();
-
-    const intervalId = setInterval(onVisible, POLL_MS);
-
     document.addEventListener("visibilitychange", onVisible);
+    onVisible();
 
     return () => {
       active = false;
+      controller.abort();
       clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisible);
     };
