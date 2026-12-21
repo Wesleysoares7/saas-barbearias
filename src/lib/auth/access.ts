@@ -147,6 +147,45 @@ export async function getPlatformAccessContext(): Promise<PlatformAccessContext>
   };
 }
 
+async function resolveSupportAccessContext(
+  user: { id: string; email?: string | null },
+  supabase: AppSupabaseClient,
+): Promise<AccessContext | null> {
+  const cookieStore = await cookies();
+  const supportCompanyId = cookieStore.get(SUPPORT_COOKIE)?.value ?? "";
+
+  if (!UUID_PATTERN.test(supportCompanyId)) {
+    return null;
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data: supportCompany } = await adminClient
+    .from("companies")
+    .select(`id, nome, ${BILLING_SELECT}`)
+    .eq("id", supportCompanyId)
+    .maybeSingle();
+
+  if (!supportCompany) {
+    return null;
+  }
+
+  return {
+    supabase: adminClient as unknown as AppSupabaseClient,
+    userId: user.id,
+    companyId: supportCompany.id as string,
+    role: "admin",
+    isPlatformAdmin: true,
+    errorMessage: null,
+    redirectTo: null,
+    billing: resolveBillingState(supportCompany as unknown as BillingRow),
+    supportMode: true,
+    supportCompanyName: supportCompany.nome as string,
+    employeeId: null,
+    employeeCommissionPercent: null,
+    userEmail: user.email ?? null,
+  };
+}
+
 const _getAccessContext = cache(
   async (allowLimited: boolean): Promise<AccessContext> => {
     const supabase = await createSupabaseServerClient();
@@ -179,34 +218,9 @@ const _getAccessContext = cache(
     !platformAdminError && Boolean(isPlatformAdmin);
 
   if (hasPlatformAdminAccess) {
-    const cookieStore = await cookies();
-    const supportCompanyId = cookieStore.get(SUPPORT_COOKIE)?.value ?? "";
-
-    if (UUID_PATTERN.test(supportCompanyId)) {
-      const adminClient = createSupabaseAdminClient();
-      const { data: supportCompany } = await adminClient
-        .from("companies")
-        .select(`id, nome, ${BILLING_SELECT}`)
-        .eq("id", supportCompanyId)
-        .maybeSingle();
-
-      if (supportCompany) {
-        return {
-          supabase: adminClient as unknown as AppSupabaseClient,
-          userId: user.id,
-          companyId: supportCompany.id as string,
-          role: "admin",
-          isPlatformAdmin: true,
-          errorMessage: null,
-          redirectTo: null,
-          billing: resolveBillingState(supportCompany as unknown as BillingRow),
-          supportMode: true,
-          supportCompanyName: supportCompany.nome as string,
-          employeeId: null,
-          employeeCommissionPercent: null,
-          userEmail: user.email ?? null,
-        };
-      }
+    const supportContext = await resolveSupportAccessContext(user, supabase);
+    if (supportContext) {
+      return supportContext;
     }
   }
 
@@ -345,7 +359,7 @@ const _getAccessContext = cache(
   };
 });
 
-export async function getAccessContext(options?: { allowLimited?: boolean }): Promise<AccessContext> {
+export function getAccessContext(options?: { allowLimited?: boolean }): Promise<AccessContext> {
   return _getAccessContext(Boolean(options?.allowLimited));
 }
 
