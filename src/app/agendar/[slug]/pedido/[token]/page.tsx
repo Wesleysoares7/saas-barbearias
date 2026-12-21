@@ -108,7 +108,7 @@ export default async function PedidoPage({ params }: Readonly<PageProps>) {
     <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6 sm:py-10">
       <style>{getThemeCss(company.tema)}</style>
 
-      {appointment.status === "aguardando" ? <AutoRefresh /> : null}
+      <AutoRefresh enabled={appointment.status === "aguardando"} />
 
       <header className="mb-5 flex items-center gap-3">
         {company.logoUrl ? (
