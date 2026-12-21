@@ -60,6 +60,14 @@ type SidebarNavProps = {
 
 const STORAGE_KEY = "painel-sidebar-expanded";
 
+const NO_PREFETCH_ROUTES = new Set([
+  "/painel/auditoria",
+  "/painel/relatorios",
+  "/painel/configuracoes",
+  "/painel/plano",
+  "/painel/aplicativo",
+]);
+
 function CompanyLogoImage({
   logoUrl,
   companyName,
@@ -238,6 +246,9 @@ export function SidebarNav({ items, companyName, logoUrl }: SidebarNavProps) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      prefetch={
+                        NO_PREFETCH_ROUTES.has(item.href) ? false : undefined
+                      }
                       title={item.label}
                       aria-label={item.label}
                       aria-current={active ? "page" : undefined}
