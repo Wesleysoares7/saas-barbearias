@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 
 import { SUPPORT_COOKIE } from "@/lib/auth/support";
@@ -146,8 +147,9 @@ export async function getPlatformAccessContext(): Promise<PlatformAccessContext>
   };
 }
 
-export async function getAccessContext(options?: { allowLimited?: boolean }): Promise<AccessContext> {
-  const supabase = await createSupabaseServerClient();
+const _getAccessContext = cache(
+  async (allowLimited: boolean): Promise<AccessContext> => {
+    const supabase = await createSupabaseServerClient();
   const {
     data: { user },
     error: userError,
@@ -285,7 +287,7 @@ export async function getAccessContext(options?: { allowLimited?: boolean }): Pr
     };
   }
 
-  if (billing?.limited && !options?.allowLimited && !hasPlatformAdminAccess) {
+  if (billing?.limited && !allowLimited && !hasPlatformAdminAccess) {
     return {
       supabase,
       userId: user.id,
@@ -341,6 +343,10 @@ export async function getAccessContext(options?: { allowLimited?: boolean }): Pr
         : Number(employeeResponse.data.percentual_comissao),
     userEmail: user.email ?? null,
   };
+});
+
+export async function getAccessContext(options?: { allowLimited?: boolean }): Promise<AccessContext> {
+  return _getAccessContext(Boolean(options?.allowLimited));
 }
 
 export async function getAccountStatusContext() {
