@@ -26,6 +26,13 @@ function formatRow(columns: string[], row: Array<string | number | null | undefi
 }
 
 export async function generateReportPdf(payload: PdfTablePayload): Promise<Uint8Array> {
+  const MAX_PDF_ROWS = 5000;
+  if (payload.rows.length > MAX_PDF_ROWS) {
+    throw new Error(
+      "O relatório excede o limite de 5.000 linhas para PDF. Reduza o período ou exporte em CSV."
+    );
+  }
+
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Courier);
 
