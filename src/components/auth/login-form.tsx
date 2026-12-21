@@ -34,6 +34,36 @@ const INITIAL_STATE: LoginFormState = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_PUBLIC_APP_URL = "https://saas-barbearias.vercel.app";
 
+// Tab button classes
+const TAB_ACTIVE_CLASS = "bg-[#F8FAFC] text-[#0B1220] font-semibold";
+const TAB_INACTIVE_CLASS = "text-[#94A3B8] hover:text-[#F8FAFC]";
+const TAB_BASE_CLASS = "h-9 rounded-md text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60";
+
+// Input field classes
+const INPUT_CLASS = "h-11 w-full rounded-lg border px-3 text-sm text-white outline-none transition";
+const INPUT_STYLES = {
+  backgroundColor: "#0F1419",
+  borderColor: "#2D3E5F",
+  color: "#F8FAFC",
+};
+const INPUT_FOCUS_STYLES = {
+  borderColor: "#60A5FA",
+  boxShadow: "0 0 0 2px rgba(96, 165, 250, 0.2)",
+};
+const INPUT_BLUR_STYLES = {
+  borderColor: "#2D3E5F",
+  boxShadow: "none",
+};
+
+// Label classes
+const LABEL_CLASS = "block text-sm font-medium text-white";
+
+// Error text color
+const ERROR_COLOR = "#FF6B6B";
+const SUCCESS_COLOR = "#10B981";
+const LINK_COLOR = "#60A5FA";
+const TEXT_MUTED = "#9CA3AF";
+
 function getPublicAppUrl() {
   const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
 
@@ -71,6 +101,16 @@ function validateLoginForm(
   }
 
   return errors;
+}
+
+function handleInputFocus(e: React.FocusEvent<HTMLInputElement>) {
+  e.currentTarget.style.borderColor = INPUT_FOCUS_STYLES.borderColor;
+  e.currentTarget.style.boxShadow = INPUT_FOCUS_STYLES.boxShadow;
+}
+
+function handleInputBlur(e: React.FocusEvent<HTMLInputElement>) {
+  e.currentTarget.style.borderColor = INPUT_BLUR_STYLES.borderColor;
+  e.currentTarget.style.boxShadow = INPUT_BLUR_STYLES.boxShadow;
 }
 
 export function LoginForm() {
@@ -294,37 +334,23 @@ export function LoginForm() {
       ) : null}
 
       <div className="grid grid-cols-2 gap-2 rounded-lg p-1" style={{ backgroundColor: "#1E293B" }}>
-        <button
-          type="button"
-          onClick={() => switchMode("login")}
-          disabled={isBusy}
-          className={`h-9 rounded-md text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-            mode === "login"
-              ? "bg-[#F8FAFC] text-[#0B1220] font-semibold"
-              : "text-[#94A3B8] hover:text-[#F8FAFC]"
-          }`}
-        >
-          Entrar
-        </button>
-        <button
-          type="button"
-          onClick={() => switchMode("signup")}
-          disabled={isBusy}
-          className={`h-9 rounded-md text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-            mode === "signup"
-              ? "bg-[#F8FAFC] text-[#0B1220] font-semibold"
-              : "text-[#94A3B8] hover:text-[#F8FAFC]"
-          }`}
-        >
-          Cadastrar
-        </button>
+        {["login", "signup"].map((tabMode) => (
+          <button
+            key={tabMode}
+            type="button"
+            onClick={() => switchMode(tabMode as AuthMode)}
+            disabled={isBusy}
+            className={`${TAB_BASE_CLASS} ${
+              mode === tabMode ? TAB_ACTIVE_CLASS : TAB_INACTIVE_CLASS
+            }`}
+          >
+            {tabMode === "login" ? "Entrar" : "Cadastrar"}
+          </button>
+        ))}
       </div>
 
       <div className="space-y-2">
-        <label
-          htmlFor="email"
-          className="block text-sm font-medium text-white"
-        >
+        <label htmlFor="email" className={LABEL_CLASS}>
           E-mail
         </label>
         <input
@@ -335,26 +361,16 @@ export function LoginForm() {
           value={form.email}
           onChange={(event) => onFieldChange("email", event.target.value)}
           disabled={isBusy}
-          className="h-11 w-full rounded-lg border px-3 text-sm text-white outline-none transition"
-          style={{
-            backgroundColor: "#0F1419",
-            borderColor: "#2D3E5F",
-            color: "#F8FAFC",
-          }}
-          onFocus={(e) => {
-            e.currentTarget.style.borderColor = "#60A5FA";
-            e.currentTarget.style.boxShadow = "0 0 0 2px rgba(96, 165, 250, 0.2)";
-          }}
-          onBlur={(e) => {
-            e.currentTarget.style.borderColor = "#2D3E5F";
-            e.currentTarget.style.boxShadow = "none";
-          }}
+          className={INPUT_CLASS}
+          style={INPUT_STYLES}
+          onFocus={handleInputFocus}
+          onBlur={handleInputBlur}
           placeholder="voce@seunegocio.com"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "email-error" : undefined}
         />
         {errors.email ? (
-          <p id="email-error" className="text-sm" style={{ color: "#FF6B6B" }}>
+          <p id="email-error" className="text-sm" style={{ color: ERROR_COLOR }}>
             {errors.email}
           </p>
         ) : null}
@@ -362,10 +378,7 @@ export function LoginForm() {
 
       {mode !== "recover" ? (
         <div className="space-y-2">
-          <label
-            htmlFor="password"
-            className="block text-sm font-medium text-white"
-          >
+          <label htmlFor="password" className={LABEL_CLASS}>
             Senha
           </label>
           <div className="relative">
@@ -382,19 +395,9 @@ export function LoginForm() {
               }
               disabled={isBusy}
               className="h-11 w-full rounded-lg border px-3 pr-24 text-sm text-white outline-none transition"
-              style={{
-                backgroundColor: "#0F1419",
-                borderColor: "#2D3E5F",
-                color: "#F8FAFC",
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.borderColor = "#60A5FA";
-                e.currentTarget.style.boxShadow = "0 0 0 2px rgba(96, 165, 250, 0.2)";
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.borderColor = "#2D3E5F";
-                e.currentTarget.style.boxShadow = "none";
-              }}
+              style={INPUT_STYLES}
+              onFocus={handleInputFocus}
+              onBlur={handleInputBlur}
               placeholder="********"
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? "password-error" : undefined}
@@ -404,14 +407,14 @@ export function LoginForm() {
               onClick={() => setShowPassword((previous) => !previous)}
               disabled={isBusy}
               className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium transition hover:opacity-80"
-              style={{ color: "#60A5FA" }}
+              style={{ color: LINK_COLOR }}
               aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
             >
               {showPassword ? "Ocultar" : "Mostrar"}
             </button>
           </div>
           {errors.password ? (
-            <p id="password-error" className="text-sm" style={{ color: "#FF6B6B" }}>
+            <p id="password-error" className="text-sm" style={{ color: ERROR_COLOR }}>
               {errors.password}
             </p>
           ) : null}
@@ -420,10 +423,7 @@ export function LoginForm() {
 
       {mode === "signup" ? (
         <div className="space-y-2">
-          <label
-            htmlFor="confirm-password"
-            className="block text-sm font-medium text-white"
-          >
+          <label htmlFor="confirm-password" className={LABEL_CLASS}>
             Confirmar senha
           </label>
           <div className="relative">
@@ -438,19 +438,9 @@ export function LoginForm() {
               }
               disabled={isBusy}
               className="h-11 w-full rounded-lg border px-3 pr-24 text-sm text-white outline-none transition"
-              style={{
-                backgroundColor: "#0F1419",
-                borderColor: "#2D3E5F",
-                color: "#F8FAFC",
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.borderColor = "#60A5FA";
-                e.currentTarget.style.boxShadow = "0 0 0 2px rgba(96, 165, 250, 0.2)";
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.borderColor = "#2D3E5F";
-                e.currentTarget.style.boxShadow = "none";
-              }}
+              style={INPUT_STYLES}
+              onFocus={handleInputFocus}
+              onBlur={handleInputBlur}
               placeholder="********"
               aria-invalid={Boolean(errors.confirmPassword)}
               aria-describedby={errors.confirmPassword ? "confirm-password-error" : undefined}
@@ -460,14 +450,14 @@ export function LoginForm() {
               onClick={() => setShowConfirmPassword((previous) => !previous)}
               disabled={isBusy}
               className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium transition hover:opacity-80"
-              style={{ color: "#60A5FA" }}
+              style={{ color: LINK_COLOR }}
               aria-label={showConfirmPassword ? "Ocultar confirmação de senha" : "Mostrar confirmação de senha"}
             >
               {showConfirmPassword ? "Ocultar" : "Mostrar"}
             </button>
           </div>
           {errors.confirmPassword ? (
-            <p id="confirm-password-error" className="text-sm" style={{ color: "#FF6B6B" }}>
+            <p id="confirm-password-error" className="text-sm" style={{ color: ERROR_COLOR }}>
               {errors.confirmPassword}
             </p>
           ) : null}
@@ -481,7 +471,7 @@ export function LoginForm() {
             onClick={() => switchMode("recover")}
             disabled={isBusy}
             className="text-sm transition hover:opacity-80 disabled:opacity-60"
-            style={{ color: "#60A5FA" }}
+            style={{ color: LINK_COLOR }}
           >
             Esqueci minha senha
           </button>
@@ -495,7 +485,7 @@ export function LoginForm() {
             onClick={() => switchMode("login")}
             disabled={isBusy}
             className="text-sm transition hover:opacity-80 disabled:opacity-60"
-            style={{ color: "#60A5FA" }}
+            style={{ color: LINK_COLOR }}
           >
             Voltar para entrar
           </button>
@@ -519,7 +509,7 @@ export function LoginForm() {
               href="/termos"
               target="_blank"
               className="underline transition hover:opacity-80"
-              style={{ color: "#60A5FA" }}
+              style={{ color: LINK_COLOR }}
             >
               Termos de Uso
             </Link>{" "}
@@ -528,7 +518,7 @@ export function LoginForm() {
               href="/privacidade"
               target="_blank"
               className="underline transition hover:opacity-80"
-              style={{ color: "#60A5FA" }}
+              style={{ color: LINK_COLOR }}
             >
               Política de Privacidade
             </Link>
@@ -560,22 +550,22 @@ export function LoginForm() {
         )}
       </Button>
 
-      {errors.form ? <p className="text-sm" style={{ color: "#FF6B6B" }}>{errors.form}</p> : null}
+      {errors.form ? <p className="text-sm" style={{ color: ERROR_COLOR }}>{errors.form}</p> : null}
       {successMessage ? (
-        <p className="text-sm" style={{ color: "#10B981" }}>{successMessage}</p>
+        <p className="text-sm" style={{ color: SUCCESS_COLOR }}>{successMessage}</p>
       ) : null}
       {!successMessage && isConfirmed ? (
-        <p className="text-sm" style={{ color: "#10B981" }}>
+        <p className="text-sm" style={{ color: SUCCESS_COLOR }}>
           Conta confirmada com sucesso. Agora você pode entrar.
         </p>
       ) : null}
       {!errors.form && authFlowError === "confirmacao_falhou" ? (
-        <p className="text-sm" style={{ color: "#FF6B6B" }}>
+        <p className="text-sm" style={{ color: ERROR_COLOR }}>
           Não foi possível confirmar sua conta. Solicite um novo e-mail de confirmação.
         </p>
       ) : null}
 
-      <p className="text-center text-xs" style={{ color: "#9CA3AF" }}>
+      <p className="text-center text-xs" style={{ color: TEXT_MUTED }}>
         {mode === "login"
           ? "Use seu e-mail e senha para entrar."
           : mode === "signup"
@@ -583,11 +573,11 @@ export function LoginForm() {
             : "Informe o e-mail para receber o link de recuperação."}
       </p>
 
-      <div className="flex justify-center gap-4 text-xs" style={{ color: "#9CA3AF" }}>
-        <Link href="/termos" className="transition hover:opacity-80" style={{ color: "#9CA3AF" }}>
+      <div className="flex justify-center gap-4 text-xs" style={{ color: TEXT_MUTED }}>
+        <Link href="/termos" className="transition hover:opacity-80" style={{ color: TEXT_MUTED }}>
           Termos de Uso
         </Link>
-        <Link href="/privacidade" className="transition hover:opacity-80" style={{ color: "#9CA3AF" }}>
+        <Link href="/privacidade" className="transition hover:opacity-80" style={{ color: TEXT_MUTED }}>
           Política de Privacidade
         </Link>
       </div>
